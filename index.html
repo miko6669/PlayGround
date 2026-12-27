@@ -70,6 +70,7 @@
 const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
 let W,H,DPR,keys={},started=false,won=false,time=60,last=0,angle=0,pitch=0,holding=false,hold=0;
 let player={x:1.8,z:7.2};
+let poopDrops=[], poopPhase=0, seated=false;
 const map=[
 '1111111111',
 '1000000001',
@@ -91,7 +92,7 @@ canvas.addEventListener('mousedown',e=>{ if(!started)return; canvas.setPointerCa
 canvas.addEventListener('mousemove',e=>{ if(!started)return; if(document.pointerLockElement===canvas || e.buttons===1){angle-=e.movementX*.003;pitch=Math.max(-.55,Math.min(.55,pitch-e.movementY*.002))}});
 canvas.addEventListener('click',()=>{if(started&&canvas.requestPointerLock)canvas.requestPointerLock()});
 function solid(x,z){let c=Math.floor(x),r=Math.floor(z);return !map[r]||map[r][c]=='1'||map[r][c]=='2'}
-function useToilet(){if(!started||won)return;let d=Math.hypot(player.x-toilet.x,player.z-toilet.z);if(d<1.05&&!holding){holding=true;hold=0}}
+function useToilet(){if(!started||won)return;let d=Math.hypot(player.x-toilet.x,player.z-toilet.z);if(d<1.05&&!holding){holding=true;hold=0;seated=true;player.x=toilet.x;player.z=toilet.z+.35;poopDrops=[];poopPhase=0}}
 document.getElementById('play').onclick=()=>{started=true;document.getElementById('start').style.display='none';last=performance.now();time=60;angle=-.7;pitch=0;player={x:1.8,z:7.2};if(innerWidth<900){}else canvas.requestPointerLock?.()};
 document.getElementById('again').onclick=()=>location.reload();
 const stick=document.getElementById('stick'),joy=document.getElementById('joystick');let joyX=0,joyY=0,joyActive=false;
@@ -124,10 +125,15 @@ let playerAngle=angle;
 }
 function toScreen(wx,wz,size){let rx=wx-player.x,rz=wz-player.z;let c=Math.cos(angle),s=Math.sin(angle);let x=rx*c-rz*s,z=rx*s+rz*c;if(z<.15)return null;return{x:W/2+(x/z)*(H*.62),y:H/2+pitch*H-(.65/z)*(H*.62),s:(size/z)*(H*.62)}}
 function drawToilet(){let p=toScreen(toilet.x,toilet.z,1);if(!p)return;ctx.save();ctx.translate(p.x,p.y);let s=p.s*1.15;ctx.fillStyle='#c8d6ce';ctx.strokeStyle='#405249';ctx.lineWidth=Math.max(2,s*.035);
-ctx.beginPath();ctx.ellipse(0,s*.15,s*.38,s*.22,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#f7f5df';ctx.beginPath();ctx.ellipse(0,s*.05,s*.34,s*.17,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-s*.29,-s*.05);ctx.lineTo(-s*.29,-s*.48);ctx.lineTo(s*.29,-s*.48);ctx.lineTo(s*.29,-s*.05);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#e6d5aa';ctx.fillRect(-s*.36,-s*.53,s*.72,s*.12);ctx.strokeRect(-s*.36,-s*.53,s*.72,s*.12);ctx.restore()}
+ctx.beginPath();ctx.ellipse(0,s*.15,s*.38,s*.22,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#f7f5df';ctx.beginPath();ctx.ellipse(0,s*.05,s*.34,s*.17,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-s*.29,-s*.05);ctx.lineTo(-s*.29,-s*.48);ctx.lineTo(s*.29,-s*.48);ctx.lineTo(s*.29,-s*.05);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#e6d5aa';ctx.fillRect(-s*.36,-s*.53,s*.72,s*.12);ctx.strokeRect(-s*.36,-s*.53,s*.72,s*.12);
+// Character seated on the toilet
+if(seated){ctx.save();ctx.translate(0,-s*.58);ctx.fillStyle='#df7b42';ctx.beginPath();ctx.arc(-s*.19,s*.05,s*.12,0,Math.PI*2);ctx.arc(s*.19,s*.05,s*.12,0,Math.PI*2);ctx.fill();ctx.fillStyle='#8fc2cf';ctx.beginPath();ctx.arc(0,-s*.05,s*.26,0,Math.PI*2);ctx.fill();ctx.fillStyle='#e1ad77';ctx.beginPath();ctx.arc(0,-s*.28,s*.15,0,Math.PI*2);ctx.fill();ctx.fillStyle='#4d3528';ctx.beginPath();ctx.arc(0,-s*.34,s*.16,Math.PI,Math.PI*2);ctx.fill();ctx.restore()}
+// Dropping poop and brown collection in the bowl
+if(holding||poopPhase>0){let progress=Math.max(0,Math.min(1,hold/2));if(progress>.18&&progress<.88){let dropY=s*(-.05-progress*.46);ctx.fillStyle='#70472f';ctx.beginPath();ctx.ellipse(0,dropY,s*.045,s*.075,0,0,Math.PI*2);ctx.fill()}poopPhase=progress};if(poopPhase>.45){ctx.fillStyle='#70472f';ctx.beginPath();ctx.ellipse(0,s*.13,s*.18,s*.055,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(-s*.10,s*.13,s*.10,s*.045,0,0,Math.PI*2);ctx.fill()}
+ctx.restore()}
 function drawDetails(){let sink=toScreen(8.5,1.7,1);if(sink){ctx.save();ctx.translate(sink.x,sink.y);let s=sink.s;ctx.fillStyle='#f3f0df';ctx.fillRect(-s*.32,-s*.18,s*.64,s*.28);ctx.strokeStyle='#49645d';ctx.lineWidth=3;ctx.strokeRect(-s*.32,-s*.18,s*.64,s*.28);ctx.fillStyle='#70b7b2';ctx.beginPath();ctx.ellipse(0,-s*.08,s*.22,s*.09,0,0,Math.PI*2);ctx.fill();ctx.restore()}let door=toScreen(.5,5,1);if(door){ctx.fillStyle='#d79a58';ctx.fillRect(door.x-door.s*.35,door.y-door.s*.9,door.s*.7,door.s*1.7)}}
 function update(dt){if(!started||won)return;time-=dt;if(time<=0){finish(false);return}let sp=(keys.shift?.?2.8:2.1)*dt;let f=(keys.w?1:0)-(keys.s?1:0)+(joyY?-joyY:0),side=(keys.d?1:0)-(keys.a?1:0)+joyX;let nx=player.x+(Math.cos(angle)*f-Math.sin(angle)*side)*sp,nz=player.z+(Math.sin(angle)*f+Math.cos(angle)*side)*sp;if(!solid(nx,player.z))player.x=nx;if(!solid(player.x,nz))player.z=nz;
-if(holding){hold+=dt;document.getElementById('progress').style.display='block';document.querySelector('#progress i').style.width=Math.min(100,hold/2*100)+'%';if(hold>=2){holding=false;document.getElementById('progress').style.display='none';finish(true)}}else document.getElementById('progress').style.display='none';
+if(holding){hold+=dt;poopPhase=hold/2;document.getElementById('progress').style.display='block';document.querySelector('#progress i').style.width=Math.min(100,hold/2*100)+'%';document.getElementById('prompt').textContent='POOPING...';if(hold>=2){holding=false;document.getElementById('progress').style.display='none';finish(true)}}else document.getElementById('progress').style.display='none';
 let d=Math.hypot(player.x-toilet.x,player.z-toilet.z);document.getElementById('prompt').style.display=d<1.05&&!holding?'block':'none';if(d<1.05&&!holding)document.getElementById('prompt').textContent='PRESS E TO SIT';document.getElementById('clock').querySelector('strong').textContent=Math.ceil(time);}
 function finish(success){won=true;document.exitPointerLock?.();document.getElementById('finish').style.display='grid';document.getElementById('finishTitle').textContent=success?'RELIEF!':'TOO LATE!';document.getElementById('finishText').textContent=success?`You made it in ${Math.ceil(60-time)} seconds. Victory!`:'The bathroom rush got you. Take a breath and try again.'}
 function loop(now){let dt=Math.min(.05,(now-last)/1000||0);last=now;update(dt);render();requestAnimationFrame(loop)}requestAnimationFrame(loop);
