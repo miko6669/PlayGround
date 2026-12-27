@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0c1117" />
+  <title>APEX // Open Road</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800;900&family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main id="game">
+    <canvas id="world" aria-label="3D open-world driving game"></canvas>
+    <div class="world-vignette"></div>
+    <div class="topbar">
+      <div class="brand"><span class="brand-mark">A</span><span>APEX<span class="brand-slash">//</span><small>OPEN ROAD</small></span></div>
+      <div class="location"><span class="live-dot"></span><span>FREE ROAM</span><i></i><span id="timeLabel">14:32</span><i></i><span>COASTAL HIGHWAY</span></div>
+      <button class="icon-button" id="soundBtn" aria-label="Toggle sound"><span class="sound-icon">♫</span></button>
+    </div>
+    <section class="mission-card">
+      <div class="mission-icon">↗</div><div><span class="eyebrow">CURRENT DRIVE</span><strong>Find your own line.</strong><small>THE WORLD IS YOURS</small></div>
+    </section>
+    <section class="map-card">
+      <div class="map-head"><span>WORLD MAP</span><span class="map-live">● LIVE</span></div>
+      <canvas id="minimap" width="220" height="154"></canvas>
+      <div class="map-foot"><span><b class="legend-player"></b> YOU</span><span id="mapRoad">COASTAL HWY</span></div>
+    </section>
+    <div class="weather-chip"><span>☀</span> CLEAR <i></i> 24°</div>
+    <aside class="garage-drawer" id="garageDrawer">
+      <div class="drawer-header"><div><span class="eyebrow">YOUR GARAGE</span><h2>BUILD YOUR <em>LEGEND.</em></h2></div><button class="close-button" id="closeGarage" aria-label="Close garage">×</button></div>
+      <div class="car-summary"><div class="car-number">01 <span>/ 10</span></div><div><h3 id="carName">NIGHTFALL GT-R</h3><p id="carClass">STREET // AWD</p></div><div class="rating"><b id="ratingValue">A 742</b><span>RATING</span></div></div>
+      <div class="garage-tabs" role="tablist">
+        <button class="garage-tab active" data-tab="cars">CARS <span>10</span></button><button class="garage-tab" data-tab="paint">PAINT</button><button class="garage-tab" data-tab="tuning">TUNING</button>
+      </div>
+      <div class="tab-content" id="tabContent"></div>
+      <div class="drawer-footer"><div class="build-status"><span class="status-dot"></span><span id="buildStatus">BUILD SAVED</span></div><button class="primary-button" id="driveButton">TAKE IT OUT <span>↗</span></button></div>
+    </aside>
+    <section class="speed-ui" id="speedUi">
+      <div class="drive-info"><span class="eyebrow">DISTANCE DRIVEN</span><b><span id="distance">0.00</span> <small>KM</small></b></div>
+      <div class="speed-readout"><div class="speed-top"><span id="gear">N</span><span class="speed-divider"></span><span id="modeLabel">SPORT</span></div><div class="speed-value"><span id="speed">000</span><small>KM/H</small></div><div class="speed-track"><div class="speed-fill" id="speedFill"></div><div class="speed-redline"></div></div><div class="speed-scale"><span>0</span><span>80</span><span>160</span><span>240</span></div></div>
+      <div class="drive-info drive-info-right"><span class="eyebrow">ENGINE</span><b><span id="rpm">0.8</span> <small>×1000 RPM</small></b><div class="rpm-bars" id="rpmBars"></div></div>
+    </section>
+    <div class="controls-hint" id="controlsHint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>DRIVE</span><i></i><kbd>SPACE</kbd><span>HANDBRAKE</span><i></i><kbd>C</kbd><span>CAMERA</span></div>
+    <div class="touch-controls" id="touchControls"><div class="steer-touch"><button data-control="left">◀</button><button data-control="right">▶</button></div><div class="pedal-touch"><button data-control="brake">BRAKE</button><button data-control="gas">GAS</button></div></div>
+    <button class="garage-toggle" id="openGarage"><span>◈</span> GARAGE <kbd>G</kbd></button>
+    <div class="toast" id="toast"></div>
+    <div class="intro" id="intro"><div class="intro-kicker"><span></span> APEX MOTOR CLUB PRESENTS</div><h1>THE ROAD<br>IS <em>YOURS.</em></h1><p>Ten machines. One open world.<br>Build your ride and leave your mark.</p><div class="intro-actions"><button class="primary-button" id="startButton">START DRIVING <span>↗</span></button><button class="secondary-button" id="introGarage">VISIT GARAGE</button></div><div class="intro-foot"><span>⌨ WASD TO DRIVE</span><span>◉ OPEN WORLD · FREE ROAM</span></div></div>
+    <div class="loading" id="loading"><div class="loader-mark">A</div><span>PREPARING YOUR WORLD</span></div>
+  </main>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
