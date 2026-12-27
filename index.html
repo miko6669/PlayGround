@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>POOP QUEST</title>
+  <style>
+    :root { --ink:#16211c; --cream:#f5efdc; --green:#5e9a61; --orange:#ff8a38; }
+    * { box-sizing:border-box; }
+    html,body { width:100%; height:100%; margin:0; overflow:hidden; background:#9ad0ce; font-family:Arial Rounded MT Bold, Trebuchet MS, sans-serif; color:var(--ink); }
+    canvas { width:100%; height:100%; display:block; }
+    #hud { position:fixed; inset:0; pointer-events:none; }
+    #topbar { position:absolute; left:20px; right:20px; top:18px; display:flex; justify-content:space-between; align-items:flex-start; }
+    .pill { background:rgba(245,239,220,.92); border:3px solid var(--ink); border-radius:18px; box-shadow:0 5px 0 var(--ink); font-weight:900; }
+    #objective { padding:10px 16px; font-size:15px; }
+    #objective b { color:#d94f2b; }
+    #clock { width:74px; height:74px; border-radius:50%; display:grid; place-content:center; text-align:center; font-size:12px; line-height:12px; }
+    #clock strong { font-size:25px; display:block; }
+    #crosshair { position:absolute; left:50%; top:50%; width:10px; height:10px; transform:translate(-50%,-50%); border:2px solid white; border-radius:50%; box-shadow:0 0 0 2px rgba(0,0,0,.35); }
+    #crosshair::after { content:""; position:absolute; width:3px; height:3px; left:2px; top:2px; background:#111; border-radius:50%; }
+    #prompt { position:absolute; left:50%; bottom:120px; transform:translateX(-50%); padding:10px 14px; border-radius:12px; display:none; background:#fff7dc; border:3px solid var(--ink); font-weight:900; box-shadow:0 4px 0 var(--ink); white-space:nowrap; }
+    #start,#finish { position:absolute; inset:0; display:grid; place-items:center; pointer-events:auto; background:rgba(21,38,32,.35); backdrop-filter:blur(4px); }
+    .card { width:min(520px, calc(100% - 32px)); background:var(--cream); border:4px solid var(--ink); border-radius:28px; text-align:center; padding:24px 28px 28px; box-shadow:0 12px 0 var(--ink); }
+    .logo { margin:-5px 0 6px; font-size:clamp(42px,10vw,78px); line-height:.82; letter-spacing:-5px; text-transform:uppercase; transform:rotate(-2deg); text-shadow:4px 4px 0 #f3bb46; }
+    .logo span { color:#71a66d; }
+    .card p { margin:12px 0 18px; line-height:1.45; font-weight:800; }
+    button { pointer-events:auto; border:3px solid var(--ink); background:var(--orange); color:var(--ink); border-radius:16px; padding:13px 22px; font:900 18px Arial Rounded MT Bold,Trebuchet MS,sans-serif; box-shadow:0 6px 0 var(--ink); cursor:pointer; }
+    button:active { transform:translateY(4px); box-shadow:0 2px 0 var(--ink); }
+    #keys { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; font-size:12px; }
+    kbd { display:inline-grid; place-items:center; min-width:34px; height:34px; background:white; border:2px solid var(--ink); border-bottom-width:5px; border-radius:8px; }
+    #controls { position:absolute; left:18px; bottom:16px; display:flex; gap:10px; }
+    .touch { display:none; pointer-events:auto; width:62px; height:62px; border-radius:50%; background:rgba(245,239,220,.8); border:3px solid var(--ink); font-size:24px; font-weight:900; place-items:center; touch-action:none; box-shadow:0 4px 0 var(--ink); }
+    #joystick { position:absolute; left:22px; bottom:22px; width:116px; height:116px; border-radius:50%; display:none; pointer-events:auto; background:rgba(245,239,220,.35); border:3px solid rgba(22,33,28,.45); touch-action:none; }
+    #stick { position:absolute; left:34px; top:34px; width:48px; height:48px; border-radius:50%; background:rgba(245,239,220,.9); border:3px solid var(--ink); }
+    #actionTouch { right:24px; bottom:28px; position:absolute; display:none; pointer-events:auto; width:82px; height:82px; border-radius:50%; background:rgba(255,138,56,.9); border:3px solid var(--ink); font-weight:900; text-align:center; padding-top:26px; touch-action:none; }
+    #finish { display:none; }
+    #progress { position:absolute; left:50%; bottom:32px; transform:translateX(-50%); width:min(280px,60vw); height:18px; border:3px solid var(--ink); border-radius:20px; background:#fff; overflow:hidden; display:none; }
+    #progress i { display:block; height:100%; width:0%; background:#72b96f; }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="hud">
+    <div id="topbar">
+      <div id="objective" class="pill">FIND THE <b>TOILET</b></div>
+      <div id="clock" class="pill"><div><strong>60</strong>SEC</div></div>
+    </div>
+    <div id="crosshair"></div>
+    <div id="prompt"></div>
+    <div id="progress"><i></i></div>
+  </div>
+  <div id="start">
+    <div class="card">
+      <h1 class="logo">POOP<br><span>QUEST</span></h1>
+      <p>Race to the bathroom and answer nature's call.<br>60 seconds. One porcelain throne.</p>
+      <div id="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span><kbd>E</kbd> Sit / Act</span></div>
+      <br><button id="play">START QUEST</button>
+    </div>
+  </div>
+  <div id="finish">
+    <div class="card">
+      <h1 id="finishTitle" class="logo">RELIEF!</h1>
+      <p id="finishText"></p>
+      <button id="again">PLAY AGAIN</button>
+    </div>
+  </div>
+  <div id="joystick"><div id="stick"></div></div>
+  <div id="actionTouch">ACT</div>
+<script>
+const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
+let W,H,DPR,keys={},started=false,won=false,time=60,last=0,angle=0,pitch=0,holding=false,hold=0;
+let player={x:1.8,z:7.2};
+const map=[
+'1111111111',
+'1000000001',
+'1000000001',
+'1000222201',
+'1000202201',
+'1000202201',
+'1000222201',
+'1000000001',
+'1000000001',
+'1111111111'
+];
+const toilet={x:5.2,z:4.1};
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener('resize',resize);resize();
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')useToilet()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+canvas.addEventListener('mousedown',e=>{ if(!started)return; canvas.setPointerCapture?.(e.pointerId); })
+canvas.addEventListener('mousemove',e=>{ if(!started)return; if(document.pointerLockElement===canvas || e.buttons===1){angle-=e.movementX*.003;pitch=Math.max(-.55,Math.min(.55,pitch-e.movementY*.002))}});
+canvas.addEventListener('click',()=>{if(started&&canvas.requestPointerLock)canvas.requestPointerLock()});
+function solid(x,z){let c=Math.floor(x),r=Math.floor(z);return !map[r]||map[r][c]=='1'||map[r][c]=='2'}
+function useToilet(){if(!started||won)return;let d=Math.hypot(player.x-toilet.x,player.z-toilet.z);if(d<1.05&&!holding){holding=true;hold=0}}
+document.getElementById('play').onclick=()=>{started=true;document.getElementById('start').style.display='none';last=performance.now();time=60;angle=-.7;pitch=0;player={x:1.8,z:7.2};if(innerWidth<900){}else canvas.requestPointerLock?.()};
+document.getElementById('again').onclick=()=>location.reload();
+const stick=document.getElementById('stick'),joy=document.getElementById('joystick');let joyX=0,joyY=0,joyActive=false;
+if(matchMedia('(pointer:coarse)').matches){joy.style.display='block';document.getElementById('actionTouch').style.display='block'}
+joy.addEventListener('pointerdown',e=>{joyActive=true;joy.setPointerCapture(e.pointerId)});
+joy.addEventListener('pointermove',e=>{if(!joyActive)return;let r=joy.getBoundingRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;joyX=Math.max(-1,Math.min(1,(e.clientX-cx)/42));joyY=Math.max(-1,Math.min(1,(e.clientY-cy)/42));let m=Math.hypot(joyX,joyY);if(m>1){joyX/=m;joyY/=m}stick.style.transform=`translate(${joyX*32}px,${joyY*32}px)`});
+joy.addEventListener('pointerup',()=>{joyActive=false;joyX=joyY=0;stick.style.transform=''});
+document.getElementById('actionTouch').addEventListener('pointerdown',useToilet);
+let touchStart=null,touchAngle=0;
+canvas.addEventListener('touchstart',e=>{if(e.touches.length===1){touchStart={x:e.touches[0].clientX,y:e.touches[0].clientY};touchAngle=angle}}, {passive:false});
+canvas.addEventListener('touchmove',e=>{if(!touchStart)return;let t=e.touches[0];angle=touchAngle-(t.clientX-touchStart.x)*.008;pitch=Math.max(-.55,Math.min(.55,pitch-(t.clientY-touchStart.y)*.004));e.preventEvent?.();e.preventDefault()}, {passive:false});
+
+function project3D(rx,rz){let cos=Math.cos(angle),sin=Math.sin(angle);let x=rx*cos-rz*sin,z=rx*sin+rz*cos;return{x:W/2+(x/z)*(H*.62),y:H/2+(pitch*H)-(1/z)*(H*.62),z}}
+function poly(points,fill,stroke){ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}}
+function wallSegment(ax,az,bx,bz,height=2.8){let a={x:ax-player.x,z:az-player.z},b={x:bx-player.x,z:bz-player.z};let cos=Math.cos(angle),sin=Math.sin(angle);function p(x,z,y){let rx=x*cos-z*sin,rz=x*sin+z*cos;return{x:W/2+(rx/rz)*(H*.62),y:H/2+pitch*H-(y/rz)*(H*.62),z:rz}}let A=p(a.x,a.z,0),B=p(b.x,b.z,0),AT=p(a.x,a.z,height),BT=p(b.x,b.z,height);if(A.z>.15&&B.z>.15)poly([A,B,BT,AT],'#77b6b0','#4b8581')}
+function groundCell(cx,cz){let x=cx-player.x,z=cz-player.z;let c=Math.cos(angle),s=Math.sin(angle);function gp(dx,dz){let rx=dx*c-dz*s,rz=dx*s+dz*c;return{x:W/2+(rx/rz)*(H*.62),y:H/2+pitch*H-(0/rz)*(H*.62),z:rz}}let p=[];for(let dx of [0,1])for(let dz of [0,1])p.push(gp(x+dx,z+dz));if(p.every(v=>v.z>.15))poly([p[0],p[1],p[3],p[2]],((cx+cz)&1)?'#ede5cb':'#f5efdc','#c8bea2')}
+function render(){ctx.clearRect(0,0,W,H);let sky=ctx.createLinearGradient(0,0,0,H*.55);sky.addColorStop(0,'#8bd0d1');sky.addColorStop(1,'#d9eee0');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H*.55);ctx.fillStyle='#d9cfae';ctx.fillRect(0,H*.55,W,H*.45);
+let playerAngle=angle;
+  // floor tiles
+  for(let r=0;r<10;r++)for(let c=0;c<10;c++)if(!solid(c+.5,r+.5))groundCell(c,r);
+  // walls
+  for(let r=0;r<10;r++)for(let c=0;c<10;c++)if(map[r][c]=='1'||map[r][c]=='2'){
+    if(r==0||map[r-1]?.[c]=='0')wallSegment(c,r,c+1,r,3);
+    if(r==9||map[r+1]?.[c]=='0')wallSegment(c+1,r+1,c,r+1,3);
+    if(c==0||map[r][c-1]=='0')wallSegment(c,r+1,c,r,3);
+    if(c==9||map[r][c+1]=='0')wallSegment(c+1,r,c+1,r+1,3);
+  }
+  drawToilet();
+  drawDetails();
+}
+function toScreen(wx,wz,size){let rx=wx-player.x,rz=wz-player.z;let c=Math.cos(angle),s=Math.sin(angle);let x=rx*c-rz*s,z=rx*s+rz*c;if(z<.15)return null;return{x:W/2+(x/z)*(H*.62),y:H/2+pitch*H-(.65/z)*(H*.62),s:(size/z)*(H*.62)}}
+function drawToilet(){let p=toScreen(toilet.x,toilet.z,1);if(!p)return;ctx.save();ctx.translate(p.x,p.y);let s=p.s*1.15;ctx.fillStyle='#c8d6ce';ctx.strokeStyle='#405249';ctx.lineWidth=Math.max(2,s*.035);
+ctx.beginPath();ctx.ellipse(0,s*.15,s*.38,s*.22,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#f7f5df';ctx.beginPath();ctx.ellipse(0,s*.05,s*.34,s*.17,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-s*.29,-s*.05);ctx.lineTo(-s*.29,-s*.48);ctx.lineTo(s*.29,-s*.48);ctx.lineTo(s*.29,-s*.05);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#e6d5aa';ctx.fillRect(-s*.36,-s*.53,s*.72,s*.12);ctx.strokeRect(-s*.36,-s*.53,s*.72,s*.12);ctx.restore()}
+function drawDetails(){let sink=toScreen(8.5,1.7,1);if(sink){ctx.save();ctx.translate(sink.x,sink.y);let s=sink.s;ctx.fillStyle='#f3f0df';ctx.fillRect(-s*.32,-s*.18,s*.64,s*.28);ctx.strokeStyle='#49645d';ctx.lineWidth=3;ctx.strokeRect(-s*.32,-s*.18,s*.64,s*.28);ctx.fillStyle='#70b7b2';ctx.beginPath();ctx.ellipse(0,-s*.08,s*.22,s*.09,0,0,Math.PI*2);ctx.fill();ctx.restore()}let door=toScreen(.5,5,1);if(door){ctx.fillStyle='#d79a58';ctx.fillRect(door.x-door.s*.35,door.y-door.s*.9,door.s*.7,door.s*1.7)}}
+function update(dt){if(!started||won)return;time-=dt;if(time<=0){finish(false);return}let sp=(keys.shift?.?2.8:2.1)*dt;let f=(keys.w?1:0)-(keys.s?1:0)+(joyY?-joyY:0),side=(keys.d?1:0)-(keys.a?1:0)+joyX;let nx=player.x+(Math.cos(angle)*f-Math.sin(angle)*side)*sp,nz=player.z+(Math.sin(angle)*f+Math.cos(angle)*side)*sp;if(!solid(nx,player.z))player.x=nx;if(!solid(player.x,nz))player.z=nz;
+if(holding){hold+=dt;document.getElementById('progress').style.display='block';document.querySelector('#progress i').style.width=Math.min(100,hold/2*100)+'%';if(hold>=2){holding=false;document.getElementById('progress').style.display='none';finish(true)}}else document.getElementById('progress').style.display='none';
+let d=Math.hypot(player.x-toilet.x,player.z-toilet.z);document.getElementById('prompt').style.display=d<1.05&&!holding?'block':'none';if(d<1.05&&!holding)document.getElementById('prompt').textContent='PRESS E TO SIT';document.getElementById('clock').querySelector('strong').textContent=Math.ceil(time);}
+function finish(success){won=true;document.exitPointerLock?.();document.getElementById('finish').style.display='grid';document.getElementById('finishTitle').textContent=success?'RELIEF!':'TOO LATE!';document.getElementById('finishText').textContent=success?`You made it in ${Math.ceil(60-time)} seconds. Victory!`:'The bathroom rush got you. Take a breath and try again.'}
+function loop(now){let dt=Math.min(.05,(now-last)/1000||0);last=now;update(dt);render();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+</script>
+</body>
+</html>
